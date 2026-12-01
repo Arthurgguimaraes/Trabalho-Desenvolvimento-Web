@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
-module.exports = (req, res, next) => {
+module.exports = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
@@ -17,10 +18,22 @@ module.exports = (req, res, next) => {
     return res.status(401).json({ error: 'Token mal formatado' });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-    if (err) return res.status(401).json({ error: 'Token inválido' });
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: 'Token inválido' });
+  }
+
+  try {
+    const userExists = await User.findById(decoded.id).select('_id');
+    if (!userExists) {
+      return res.status(401).json({ error: 'Usuário não encontrado. Faça login novamente.' });
+    }
 
     req.userId = decoded.id;
     return next();
-  });
+  } catch (err) {
+    return res.status(500).json({ error: 'Erro interno ao validar usuário' });
+  }
 };
