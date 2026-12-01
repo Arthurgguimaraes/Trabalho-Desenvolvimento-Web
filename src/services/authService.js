@@ -8,7 +8,7 @@ const registerUser = async (data) => {
   }
 
   const { name, email, password } = data;
-  
+
   if (!name || !email || !password) {
     throw new Error('Preencha todos os campos obrigatórios: name, email e password');
   }
@@ -41,6 +41,9 @@ const loginUser = async (data) => {
   }
 
   const user = await User.findOne({ email });
+  if (!user) {
+    throw new Error('Credenciais inválidas');
+  }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) {

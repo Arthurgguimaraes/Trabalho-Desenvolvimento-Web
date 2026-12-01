@@ -1,14 +1,18 @@
 const taskService = require('../services/taskService');
 const { taskSchema } = require('../validations/taskSchema');
 
-const create = async (req, res, next) => {
+const create = async (req, res) => {
   try {
     const validatedData = taskSchema.parse(req.body);
     const task = await taskService.createTask(validatedData, req.userId);
     res.status(201).json(task);
   } catch (error) {
     if (error.name === 'ZodError') {
-      return res.status(400).json({ errors: error.errors });
+      const issues = error.issues || error.errors || [];
+      return res.status(400).json({
+        error: issues[0]?.message || 'Dados inválidos',
+        errors: issues,
+      });
     }
     res.status(400).json({ error: error.message });
   }
@@ -34,12 +38,16 @@ const getById = async (req, res) => {
 
 const update = async (req, res) => {
   try {
-    const validatedData = taskSchema.parse(req.body);
+    const validatedData = taskSchema.partial().parse(req.body);
     const task = await taskService.updateTask(req.params.id, req.userId, validatedData);
     res.json(task);
   } catch (error) {
     if (error.name === 'ZodError') {
-      return res.status(400).json({ errors: error.errors });
+      const issues = error.issues || error.errors || [];
+      return res.status(400).json({
+        error: issues[0]?.message || 'Dados inválidos',
+        errors: issues,
+      });
     }
     res.status(404).json({ error: error.message });
   }
